@@ -17,7 +17,8 @@
 
 
 // Namespace for the Template Based Version
-namespace KeyValueParser2 {
+namespace KeyValueParser2
+{
 
     // --- Thin template-based store ---
     template <typename StoreType = std::unordered_map<std::string, std::string>>
@@ -25,142 +26,159 @@ namespace KeyValueParser2 {
     {
         StoreType data;
 
-    public:
+      public:
         KeyValueStore() = default;
-        KeyValueStore(const StoreType& init) : data(init) {}
+        KeyValueStore(const StoreType &init) : data(init) {}
 
         // Funtion to set a Value
-        void set(const std::string& key, const std::string& value)
+        void set(const std::string &key, const std::string &value)
         {
             data[key] = value;
         }
 
         // Function to get a Value
-        std::optional<std::string> get(const std::string& key) const
+        std::optional<std::string> get(const std::string &key) const
         {
             typename StoreType::const_iterator it = data.find(key);
-            if (it != data.end()) return it->second;
+            if (it != data.end())
+                return it->second;
             return std::nullopt;
         }
 
         // Function to delete a Value
-        void erase(const std::string& key)
-        {
-            data.erase(key);
-        }
+        void erase(const std::string &key) { data.erase(key); }
 
         // Function to check if an entry in contained
-        bool contains(const std::string& key) const
+        bool contains(const std::string &key) const
         {
             return data.find(key) != data.end();
         }
 
-        const StoreType& get_data() const
-        {
-            return data;
-        }
+        const StoreType &get_data() const { return data; }
     };
-
 
     // --- Parser functions ---
     template <typename StoreType = std::unordered_map<std::string, std::string>>
-    KeyValueParser2::KeyValueStore<StoreType> parse_kvp2(const std::string& input)
+    KeyValueParser2::KeyValueStore<StoreType>
+    parse_kvp2(const std::string &input)
     {
         KeyValueParser2::KeyValueStore<StoreType> store;
         std::stringstream ss(input);
         std::string line;
 
-        while (std::getline(ss, line)) {
-            if (line.empty() || line.starts_with('#')) continue;
+        while (std::getline(ss, line))
+        {
+            if (line.empty() || line.starts_with('#'))
+                continue;
 
             std::string_view line_view(line);
             std::size_t pos = line_view.find('=');
-            if (pos == std::string_view::npos) continue;
+            if (pos == std::string_view::npos)
+                continue;
 
-            std::string_view key = KeyValueParser::trim_view(line_view.substr(0, pos));
-            std::string_view value = KeyValueParser::trim_view(line_view.substr(pos + 1));
+            std::string_view key =
+                KeyValueParser::trim_view(line_view.substr(0, pos));
+            std::string_view value =
+                KeyValueParser::trim_view(line_view.substr(pos + 1));
 
-            if (!store.contains(std::string(key))) {
+            if (!store.contains(std::string(key)))
+            {
                 store.set(std::string(key), std::string(value));
             }
-            else {
+            else
+            {
                 std::cerr << "Duplicate key found: " << key << "\n";
             }
         }
         return store;
     }
 
-
     // Function to merge 2 Maps together
-    // the 2nd Map will overright the first one when entries are already existing
+    // the 2nd Map will overright the first one when entries are already
+    // existing
     template <typename StoreType = std::unordered_map<std::string, std::string>>
-    void merge_maps(StoreType& target, const StoreType& other)
+    void merge_maps(StoreType &target, const StoreType &other)
     {
-        for (const auto& [key, value] : other.get_data())
-            target.set(key, value); // überschreibt automatisch
+        for (const auto &[key, value] : other.get_data())
+        {
+            target.set(key, value); // Ã¼berschreibt automatisch
         }
     }
-
 
     // --- Writer functions operating on store ---
     template <typename StoreType = std::unordered_map<std::string, std::string>>
-    void append_entry(StoreType& store, const std::string& key, const std::string& value)
+    void append_entry(StoreType &store, const std::string &key,
+                      const std::string &value)
     {
-        if (!store.contains(key)) {
+        if (!store.contains(key))
+        {
             store.set(key, value);
         }
-        else {
-            std::cerr << "Entry already exists!: " << key << " Value: " << value << "\n";
+        else
+        {
+            std::cerr << "Entry already exists!: " << key << " Value: " << value
+                      << "\n";
         }
     }
 
-
     template <typename StoreType = std::unordered_map<std::string, std::string>>
-    void overwrite_entry(StoreType& store, const std::string& key, const std::string& value)
+    void overwrite_entry(StoreType &store, const std::string &key,
+                         const std::string &value)
     {
-        if (store.contains(key)) {
+        if (store.contains(key))
+        {
             store.set(key, value);
         }
-        else {
+        else
+        {
             std::cerr << "Entry does not exist!: " << key << "\n";
         }
     }
 
-
     template <typename StoreType = std::unordered_map<std::string, std::string>>
-    void delete_entry(StoreType& store, const std::string& key)
+    void delete_entry(StoreType &store, const std::string &key)
     {
-        if (store.contains(key)) {
+        if (store.contains(key))
+        {
             store.erase(key);
         }
-        else {
+        else
+        {
             std::cerr << "Entry does not exist!: " << key << "\n";
         }
     }
 
-
     // --- Writer functions operating on strings ---
-    inline std::string append_entry(const std::string& key, const std::string& value, const std::string& input) {
+    inline std::string append_entry(const std::string &key,
+                                    const std::string &value,
+                                    const std::string &input)
+    {
         return input + "\n" + key + "=" + value;
     }
 
-
-    inline std::string overwrite_entry(const std::string& key, const std::string& value, const std::string& input) {
+    inline std::string overwrite_entry(const std::string &key,
+                                       const std::string &value,
+                                       const std::string &input)
+    {
         std::stringstream ss(input);
         std::string line;
         std::string output;
         bool replaced = false;
 
-        while (std::getline(ss, line)) {
-            if (line.empty() || line.starts_with('#')) {
+        while (std::getline(ss, line))
+        {
+            if (line.empty() || line.starts_with('#'))
+            {
                 output += line + "\n";
                 continue;
             }
 
             std::size_t pos = line.find('=');
-            if (pos != std::string::npos) {
+            if (pos != std::string::npos)
+            {
                 std::string cur_key = line.substr(0, pos);
-                if (cur_key == key) {
+                if (cur_key == key)
+                {
                     line = key + "=" + value;
                     replaced = true;
                 }
@@ -168,26 +186,32 @@ namespace KeyValueParser2 {
             output += line + "\n";
         }
 
-        if (!replaced) output += key + "=" + value + "\n";
+        if (!replaced)
+            output += key + "=" + value + "\n";
         return output;
     }
 
-
-    inline std::string delete_entry(const std::string& key, const std::string& input) {
+    inline std::string delete_entry(const std::string &key,
+                                    const std::string &input)
+    {
         std::stringstream ss(input);
         std::string line;
         std::string output;
 
-        while (std::getline(ss, line)) {
-            if (line.empty() || line.starts_with('#')) {
+        while (std::getline(ss, line))
+        {
+            if (line.empty() || line.starts_with('#'))
+            {
                 output += line + "\n";
                 continue;
             }
 
             std::size_t pos = line.find('=');
-            if (pos != std::string::npos) {
+            if (pos != std::string::npos)
+            {
                 std::string cur_key = line.substr(0, pos);
-                if (cur_key == key) continue;
+                if (cur_key == key)
+                    continue;
             }
             output += line + "\n";
         }
@@ -195,4 +219,4 @@ namespace KeyValueParser2 {
         return output;
     }
 
-} // namespace KeyValueParser
+} // namespace KeyValueParser2
