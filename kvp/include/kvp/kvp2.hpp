@@ -55,6 +55,12 @@ namespace KeyValueParser2
         }
 
         const StoreType &get_data() const { return data; }
+
+        auto begin() { return data.begin(); }
+        auto end() { return data.end(); }
+
+        auto begin() const { return data.begin(); }
+        auto end() const { return data.end(); }
     };
 
     // --- Parser functions ---
