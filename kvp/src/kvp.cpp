@@ -2,6 +2,28 @@
 
 #include <kvp/kvp.hpp>
 
+namespace
+{
+	// Trims spaces, tabs and the '\r' of Windows line endings
+	std::string_view trim(std::string_view sv)
+	{
+		const std::size_t start = sv.find_first_not_of(" \t\r");
+		if (start == std::string_view::npos) return {};
+		const std::size_t end = sv.find_last_not_of(" \t\r");
+		return sv.substr(start, end - start + 1);
+	}
+
+	// True if the line is an entry (not a comment) with the given key
+	bool has_key(std::string_view line, std::string_view key)
+	{
+		line = trim(line);
+		if (line.empty() || line.front() == '#') return false;
+		const std::size_t pos = line.find('=');
+		return pos != std::string_view::npos &&
+			trim(line.substr(0, pos)) == trim(key);
+	}
+}
+
 #pragma region Parser Implementation
 
 // Function to parse key-value pairs from a string.
@@ -63,33 +85,19 @@ std::unordered_map<std::string, std::string>
 
 	// Iterate per Line
 	while (std::getline(ss, line)) {
-		// Empty lines
-		if (line.empty())
-		{
-			continue;
-		}
+		const std::string_view view = trim(line);
 
-		// Comment Lines
-		if (line.starts_with('#'))
-		{
-			continue;
-		}
+		// Empty lines and comments
+		if (view.empty() || view.front() == '#') continue;
 
-		std::string_view line_view(line);
-
-		// Interate per Character
-		auto pos = line_view.find('=');
+		const auto pos = view.find('=');
 		if (pos == std::string_view::npos) continue;
 
-		std::string_view key = line_view.substr(0, pos);
-		std::string_view value = line_view.substr(pos + 1);
+		const std::string_view key = trim(view.substr(0, pos));
+		const std::string_view value = trim(view.substr(pos + 1));
+		if (key.empty()) continue;
 
-		// trim hier noch auf string_view
-		key = trim_view(key);
-		value = trim_view(value);
-
-
-		// Dann in Map einfügen, erst jetzt kopieren
+		// The first value wins, copy only now
 		if (!result.emplace(std::string(key), std::string(value)).second) {
 			std::cerr << "Duplicate key found: " << key << "\n";
 		}
@@ -179,8 +187,9 @@ std::string KeyValueParser::append_entry(
 	const std::string& input
 )
 {
-	std::string line = entryname + "=" + entryvalue;
-	return input + "\n" + line;
+	std::string output = input;
+	if (!output.empty() && output.back() != '\n') output += '\n';
+	return output + entryname + "=" + entryvalue + "\n";
 }
 
 // Overwrite a key-value pair in the original config string.
@@ -197,19 +206,10 @@ std::string KeyValueParser::overwrite_entry(
 	bool replaced = false;
 
 	while (std::getline(ss, line)) {
-		// Skip empty lines and comments
-		if (line.empty() || line.starts_with('#')) {
-			output += line + "\n";
-			continue;
-		}
-
-		auto pos = line.find('=');
-		if (pos != std::string::npos) {
-			std::string key = line.substr(0, pos);
-			if (key == entryname) {
-				line = entryname + "=" + entryvalue;
-				replaced = true;
-			}
+		if (has_key(line, entryname)) {
+			const bool crlf = line.ends_with('\r');
+			line = entryname + "=" + entryvalue + (crlf ? "\r" : "");
+			replaced = true;
 		}
 		output += line + "\n";
 	}
@@ -234,20 +234,9 @@ std::string KeyValueParser::delete_entry(
 	std::string output;
 
 	while (std::getline(ss, line)) {
-		// Skip empty lines and comments
-		if (line.empty() || line.starts_with('#')) {
+		if (!has_key(line, entryname)) {
 			output += line + "\n";
-			continue;
 		}
-
-		auto pos = line.find('=');
-		if (pos != std::string::npos) {
-			std::string key = line.substr(0, pos);
-			if (key == entryname) {
-				continue; // skip this line, effectively deleting it
-			}
-		}
-		output += line + "\n";
 	}
 
 	return output;
